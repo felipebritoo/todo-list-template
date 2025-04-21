@@ -1,115 +1,63 @@
-import { useState, useRef, useEffect } from "react";
-import Form from "./components/Form";
-import FilterButton from "./components/FilterButton";
-import Todo from "./components/Todo";
-import { nanoid } from "nanoid";
+import React, { useState } from 'react';
+import Form from './components/Form';
+import Todo from './components/Todo';
+import './index.css';
 
-function usePrevious(value) {
-  const ref = useRef(null);
-  useEffect(() => {
-    ref.current = value;
-  });
-  return ref.current;
-}
-
-const FILTER_MAP = {
-  All: () => true,
-  Active: (task) => !task.completed,
-  Completed: (task) => task.completed,
-};
-
-const FILTER_NAMES = Object.keys(FILTER_MAP);
-
-function App(props) {
-  const [tasks, setTasks] = useState(props.tasks);
-  const [filter, setFilter] = useState("All");
-
-  function toggleTaskCompleted(id) {
-    const updatedTasks = tasks.map((task) => {
-      // if this task has the same ID as the edited task
-      if (id === task.id) {
-        // use object spread to make a new obkect
-        // whose `completed` prop has been inverted
-        return { ...task, completed: !task.completed };
-      }
-      return task;
-    });
-    setTasks(updatedTasks);
-  }
-
-  function deleteTask(id) {
-    const remainingTasks = tasks.filter((task) => id !== task.id);
-    setTasks(remainingTasks);
-  }
-
-  function editTask(id, newName) {
-    const editedTaskList = tasks.map((task) => {
-      // if this task has the same ID as the edited task
-      if (id === task.id) {
-        // Copy the task and update its name
-        return { ...task, name: newName };
-      }
-      // Return the original task if it's not the edited task
-      return task;
-    });
-    setTasks(editedTaskList);
-  }
-
-  const taskList = tasks
-    ?.filter(FILTER_MAP[filter])
-    .map((task) => (
-      <Todo
-        id={task.id}
-        name={task.name}
-        completed={task.completed}
-        key={task.id}
-        toggleTaskCompleted={toggleTaskCompleted}
-        deleteTask={deleteTask}
-        editTask={editTask}
-      />
-    ));
-
-  const filterList = FILTER_NAMES.map((name) => (
-    <FilterButton
-      key={name}
-      name={name}
-      isPressed={name === filter}
-      setFilter={setFilter}
-    />
-  ));
-
-  function addTask(name) {
-    const newTask = { id: "todo-" + nanoid(), name: name, completed: false };
+function App() {
+  const [tasks, setTasks] = useState([]);
+  
+  // Adicionar nova tarefa
+  const addTask = (text) => {
+    const newTask = { id: Date.now(), text, completed: false };
     setTasks([...tasks, newTask]);
-  }
+  };
 
-  const tasksNoun = taskList.length !== 1 ? "tasks" : "task";
-  const headingText = `${taskList.length} ${tasksNoun} remaining`;
+  // Remover tarefa
+  const removeTask = (id) => {
+    setTasks(tasks.filter((task) => task.id !== id));
+  };
 
-  const listHeadingRef = useRef(null);
-  const prevTaskLength = usePrevious(tasks.length);
+  // Marcar tarefa como concluída
+  const toggleTaskCompletion = (id) => {
+    setTasks(
+      tasks.map((task) =>
+        task.id === id ? { ...task, completed: !task.completed } : task
+      )
+    );
+  };
 
-  useEffect(() => {
-    if (tasks.length < prevTaskLength) {
-      listHeadingRef.current.focus();
-    }
-  }, [tasks.length, prevTaskLength]);
+  // Limpar tarefas concluídas
+  const clearCompletedTasks = () => {
+    setTasks(tasks.filter((task) => !task.completed));
+  };
+
+  // Contadores de tarefas
+  const pendingTasks = tasks.filter((task) => !task.completed).length;
+  const completedTasks = tasks.filter((task) => task.completed).length;
 
   return (
-    <div className="todoapp stack-large">
-      <h1>TodoMatic</h1>
+    <div className="app">
+      <h1>Lista de Tarefas</h1>
       <Form addTask={addTask} />
-      <div className="filters btn-group stack-exception">{filterList}</div>
-      <h2 id="list-heading" tabIndex="-1" ref={listHeadingRef}>
-        {headingText}
-      </h2>
-      <ul
-        aria-labelledby="list-heading"
-        className="todo-list stack-large stack-exception"
-        role="list"
-      >
-        {taskList}
+      <div className="task-stats">
+        <p>Tarefas pendentes: {pendingTasks}</p>
+        <p>Tarefas concluídas: {completedTasks}</p>
+      </div>
+      <ul className="task-list">
+        {tasks.map((task) => (
+          <Todo
+            key={task.id}
+            task={task}
+            removeTask={removeTask}
+            toggleTaskCompletion={toggleTaskCompletion}
+          />
+        ))}
       </ul>
+      {completedTasks > 0 && (
+        <button className="clear-button" onClick={clearCompletedTasks}>
+          Limpar Concluídas
+        </button>
+      )}
     </div>
   );
 }
